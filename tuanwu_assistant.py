@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-致远书院团务材料助手 v1.0
+致远书院团务材料助手 v1.1.0
 ==========================
 作者：李瑞翔（技术实现）× 王思雨（团务规范与模板文案）
 运行：python tuanwu_assistant.py
@@ -12,6 +12,12 @@
   3. 生成团日活动方案、推优表、团员发展材料清单（Markdown）
   4. 生成统计看板（HTML，无外链资源）
   5. 输出校验结果文本
+
+v1.1.0 变更：
+  - 修复措辞红线中「已确定」永不报警的问题（规则模块修复）
+  - 用行号索引代替姓名做问题索引，避免同名成员互相覆盖
+  - 移除输出文件中写死的教学提交记录（教学留痕移到 docs/协作故事.md）
+  - 新增 --prefix / --check-only / --version，便于自定义输出与 CI 校验
 """
 
 import argparse
@@ -19,12 +25,12 @@ import csv
 import html
 import sys
 from collections import Counter
-from datetime import date, datetime
 from pathlib import Path
 
 import tuanwu_rules as rules
 
 BASE = Path(__file__).resolve().parent
+VERSION = "1.1.0"
 
 
 def load_members(path):
@@ -41,28 +47,35 @@ def load_members(path):
         return [], "CSV 编码不是 UTF-8，请用 UTF-8 保存"
     if not rows:
         return [], "CSV 里没有数据行"
+    required = {"姓名", "学号", "入团时间", "团课学时"}
+    missing_cols = required - set(rows[0].keys())
+    if missing_cols:
+        return [], "CSV 缺少必需列：" + "、".join(sorted(missing_cols))
     return rows, None
 
 
 def render(template_name, mapping):
     """读取模板并替换 {{KEY}} 占位符。"""
     tpl = BASE / "templates" / template_name
+    if not tpl.exists():
+        raise FileNotFoundError(f"找不到模板文件：{tpl}")
     text = tpl.read_text(encoding="utf-8")
     for key, value in mapping.items():
         text = text.replace("{{" + key + "}}", str(value))
     return text
 
 
-def build_table_rows(rows, problems_by_name):
+def build_table_rows(rows, problems_by_index):
+    """problems_by_index 用行号做键，避免同名成员串数据。"""
     lines = []
-    for i, row in enumerate(rows, 1):
+    for i, row in enumerate(rows):
         name = (row.get("姓名") or "").strip()
         qualified = rules.is_qualified(row)
-        has_problem = bool(problems_by_name.get(name))
-        status = "具备" if qualified and not has_problem else "待核"
-        note = "—" if not has_problem else "；".join(p[2] for p in problems_by_name[name][:2])
+        ps = problems_by_index.get(i, [])
+        status = "具备" if qualified and not ps else "待核"
+        note = "—" if not ps else "；".join(p[2] for p in ps[:2])
         lines.append(
-            f'| {i} | {html.escape(name)} | {html.escape((row.get("学号") or "").strip())} '
+            f'| {i + 1} | {html.escape(name)} | {html.escape((row.get("学号") or "").strip())} '
             f'| {html.escape((row.get("入团时间") or "").strip() or "（空）")} '
             f'| {html.escape((row.get("团课学时") or "").strip())} | {status} | {html.escape(note)} |'
         )
@@ -74,7 +87,7 @@ def build_check_table(rows):
              "|" + "---|" * (len(rules.REQUIRED_MATERIALS) + 2)]
     for row in rows:
         name = (row.get("姓名") or "").strip()
-        materials = {m.strip() for m in (row.get("材料清单") or "").replace("|", ",").split(",")}
+        materials = rules.parse_materials(row.get("材料清单"))
         cells, missing = [], []
         for m in rules.REQUIRED_MATERIALS:
             ok = m in materials
@@ -90,7 +103,7 @@ def build_missing_list(rows):
     items = []
     for row in rows:
         name = (row.get("姓名") or "").strip()
-        materials = {m.strip() for m in (row.get("材料清单") or "").replace("|", ",").split(",")}
+        materials = rules.parse_materials(row.get("材料清单"))
         missing = [m for m in rules.REQUIRED_MATERIALS if m not in materials]
         if missing:
             items.append(f"- {name}：缺 " + "、".join(missing))
@@ -166,7 +179,7 @@ def build_dashboard(rows, problems, qualified_count, event_title, event_date):
 <div class="wrap">
   <header>
     <h1>{html.escape(event_title)} · 团务统计看板</h1>
-    <div class="sub">活动日期：{html.escape(event_date)}　｜　推优评审基准日：{rules.PUSH_REVIEW_DATE}　｜　团务材料助手 v1.0 生成</div>
+    <div class="sub">活动日期：{html.escape(event_date)}　｜　推优评审基准日：{rules.PUSH_REVIEW_DATE}　｜　团务材料助手 v{VERSION} 生成</div>
   </header>
   <div class="cards">
     <div class="card"><div class="num">{total}</div><div class="label">参评人数</div></div>
@@ -195,13 +208,16 @@ def build_dashboard(rows, problems, qualified_count, event_title, event_date):
 """
 
 
-def main():
-    parser = argparse.ArgumentParser(description="致远书院团务材料助手 v1.0")
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=f"致远书院团务材料助手 v{VERSION}")
     parser.add_argument("--members", default="data/团员信息_示例.csv", help="团员信息 CSV 路径")
     parser.add_argument("--event", default="主题团日：规范团员发展材料", help="团日活动主题")
     parser.add_argument("--date", default="2026-12-10", help="活动日期 YYYY-MM-DD")
     parser.add_argument("--out", default="output", help="输出目录")
-    args = parser.parse_args()
+    parser.add_argument("--prefix", default="示例", help="输出文件名前缀，默认「示例」")
+    parser.add_argument("--check-only", action="store_true", help="只校验并打印结果，不写文件（供 CI 使用）")
+    parser.add_argument("--version", action="version", version=f"tuanwu-assistant {VERSION}")
+    args = parser.parse_args(argv)
 
     rows, err = load_members(args.members)
     if err:
@@ -209,15 +225,25 @@ def main():
         return 1
 
     problems = []
-    problems_by_name = {}
-    for row in rows:
+    problems_by_index = {}
+    for i, row in enumerate(rows):
         ps = rules.check_row(row)
         if ps:
-            name = (row.get("姓名") or "").strip()
             problems.extend(ps)
-            problems_by_name[name] = ps
+            problems_by_index[i] = ps
 
-    qualified_count = sum(1 for r in rows if rules.is_qualified(r) and not problems_by_name.get((r.get("姓名") or "").strip()))
+    qualified_count = sum(
+        1 for i, r in enumerate(rows)
+        if rules.is_qualified(r) and i not in problems_by_index
+    )
+
+    print(f"完成：{len(rows)} 人，具备资格 {qualified_count} 人，检出异常 {len(problems)} 条")
+    for code, name, desc in problems:
+        print(f"  [{code}] {name}：{desc}")
+
+    if args.check_only:
+        print("校验模式：未写入任何文件")
+        return 0 if len(problems) <= 3 else 1
 
     out_dir = Path(args.out)
     if not out_dir.is_absolute():
@@ -229,7 +255,7 @@ def main():
         "团务材料助手 · 校验结果",
         f"数据文件：{args.members}",
         f"评审基准日：{rules.PUSH_REVIEW_DATE}",
-        f"参评人数：{len(rows)}　具备资格：{qualified_count}　异常：{len(problems)} 条 / {len(problems_by_name)} 人",
+        f"参评人数：{len(rows)}　具备资格：{qualified_count}　异常：{len(problems)} 条 / {len(problems_by_index)} 人",
         "",
         "【规则说明】",
     ]
@@ -239,8 +265,8 @@ def main():
         lines += [f"  {code} | {name} | {desc}" for code, name, desc in problems]
     else:
         lines.append("  无")
-    lines += ["", "【教学会话 3 · 王思雨第一次 Git 提交记录】", "  4c73a08 王思雨：新增团务材料规范初稿，含推优三条硬条件"]
-    (out_dir / "校验结果_示例.txt").write_text("\n".join(lines), encoding="utf-8")
+    check_name = f"校验结果_{args.prefix}.txt"
+    (out_dir / check_name).write_text("\n".join(lines), encoding="utf-8")
 
     # 2. 三份文档
     common = {
@@ -250,33 +276,35 @@ def main():
         "PUSH_DATE": rules.PUSH_REVIEW_DATE,
         "EVENT_TITLE": args.event,
         "EVENT_DATE": args.date,
-        "TABLE_ROWS": build_table_rows(rows, problems_by_name),
+        "TABLE_ROWS": build_table_rows(rows, problems_by_index),
         "CHECK_TABLE": build_check_table(rows),
         "MISSING_LIST": build_missing_list(rows),
     }
+    doc_names = []
     for tpl, name in [
-        ("团日活动方案_模板.md", "团日活动方案_示例.md"),
-        ("推优表_模板.md", "推优表_示例.md"),
-        ("团员发展材料清单_模板.md", "团员发展材料清单_示例.md"),
+        ("团日活动方案_模板.md", f"团日活动方案_{args.prefix}.md"),
+        ("推优表_模板.md", f"推优表_{args.prefix}.md"),
+        ("团员发展材料清单_模板.md", f"团员发展材料清单_{args.prefix}.md"),
     ]:
         (out_dir / name).write_text(render(tpl, common), encoding="utf-8")
+        doc_names.append(name)
 
     # 3. HTML 看板
-    (out_dir / "统计看板.html").write_text(
+    dashboard_name = "统计看板.html"
+    (out_dir / dashboard_name).write_text(
         build_dashboard(rows, problems, qualified_count, args.event, args.date), encoding="utf-8"
     )
 
-    # 4. 措辞红线自检（教学会话 2 的成果：把搭档教的红线做成规则）
-    all_text = "\n".join((out_dir / n).read_text(encoding="utf-8")
-                         for n in ["团日活动方案_示例.md", "推优表_示例.md"])
+    # 4. 措辞红线自检：说明性文字由规则模块自动跳过
+    all_text = "\n".join((out_dir / n).read_text(encoding="utf-8") for n in doc_names)
     phrase_issues = rules.check_phrase(all_text)
-    # 模板里说明性文字会提到这些词，仅检查非「校验说明」行
-    real_issues = [p for p in phrase_issues if "不得写" not in p[1] and "未定稿前只能" not in p[1]]
+    if phrase_issues:
+        print("措辞红线自检：发现违规")
+        for phrase, reason in phrase_issues:
+            print(f"  [{phrase}] {reason}")
+    else:
+        print("措辞红线自检：通过")
 
-    print(f"完成：{len(rows)} 人，具备资格 {qualified_count} 人，检出异常 {len(problems)} 条")
-    for code, name, desc in problems:
-        print(f"  [{code}] {name}：{desc}")
-    print(f"措辞红线自检：{'通过' if not real_issues else real_issues}")
     print(f"输出目录：{out_dir}")
     return 0
 

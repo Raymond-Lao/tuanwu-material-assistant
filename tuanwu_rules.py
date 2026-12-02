@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-团务校验规则模块 v1.0
+团务校验规则模块 v1.1.0
 =====================================
 来源：王思雨（文法学院汉语言文学 2025 级，书院团总支组织部干事）
 整理：2026-11-29 教学会话 2（团务规范）+ 2026-11-30 教学会话 4（需求分析法）
@@ -10,6 +10,9 @@
 本模块把"搭档脑子里的领域知识"变成"代码里可复用、可维护的规则"。
 规范变了，只改这个文件，不用改主程序 tuanwu_assistant.py —— 这是本次技能迁移的核心证据。
 每条规则都写明中文说明与来源，非技术背景也能读懂和修改。
+
+v1.1.0 变更：新增 parse_materials() 统一材料清单解析；修复 check_phrase()
+对「已确定」永远不报警的问题（说明性文字与真实违规未分开判断）。
 """
 
 from datetime import date, datetime
@@ -33,6 +36,9 @@ FORBIDDEN_PHRASES = [
     ("三天", "公示期应写「三个工作日」"),
 ]
 
+# 说明性文字标记：含这些词的行是在"讲规则"，不是真的踩红线
+META_MARKERS = ("不得写", "未定稿前只能", "未使用", "规则说明", "红线：", "错误写法")
+
 # 规则说明表（用于输出报告，让非技术同事看得懂）
 RULE_META = {
     "R1": "学号必须为 10 位数字",
@@ -41,7 +47,7 @@ RULE_META = {
     "R4": f"入团满一年：距评审日不少于 {MIN_MEMBER_DAYS} 个自然日",
     "R5": f"团课学时不少于 {MIN_LETTER_HOURS} 学时",
     "R6": "无违纪记录（字段为空或写「无」均视为通过）",
-    "R7": f"培养联系人意见必填",
+    "R7": "培养联系人意见必填",
     "R8": "团员发展材料必填项齐全：" + "、".join(REQUIRED_MATERIALS),
 }
 
@@ -55,8 +61,14 @@ def parse_date(text):
         return None
     try:
         return datetime.strptime(text, DATE_FORMAT).date()
-    except ValueError:
+    except (ValueError, TypeError):
         return None
+
+
+def parse_materials(text):
+    """把 'A|B,C' 形式的材料清单解析成去空、去重的集合。"""
+    parts = (text or "").replace("|", ",").split(",")
+    return {p.strip() for p in parts if p.strip()}
 
 
 def check_row(row, push_date=None):
@@ -88,7 +100,7 @@ def check_row(row, push_date=None):
     try:
         if int(float(hours)) < MIN_LETTER_HOURS:
             problems.append(("R5", name, f"团课学时 {hours} 不足 {MIN_LETTER_HOURS} 学时"))
-    except ValueError:
+    except (ValueError, OverflowError):
         problems.append(("R5", name, f"团课学时「{hours}」不是数字"))
 
     discipline = (row.get("违纪记录") or "").strip()
@@ -98,9 +110,7 @@ def check_row(row, push_date=None):
     if not (row.get("培养联系人意见") or "").strip():
         problems.append(("R7", name, "培养联系人意见为空"))
 
-    materials = set((row.get("材料清单") or "").replace("|", ",").split(","))
-    materials = {m.strip() for m in materials if m.strip()}
-    missing = [m for m in REQUIRED_MATERIALS if m not in materials]
+    missing = [m for m in REQUIRED_MATERIALS if m not in parse_materials(row.get("材料清单"))]
     if missing:
         problems.append(("R8", name, "缺少材料：" + "、".join(missing)))
 
@@ -108,11 +118,20 @@ def check_row(row, push_date=None):
 
 
 def check_phrase(text):
-    """检查一段文档措辞是否踩公文红线，返回问题列表。"""
+    """
+    检查一段文档措辞是否踩公文红线，返回 [(违规词, 原因), ...]。
+
+    说明性文字（例如模板里的「不得写『已确定』」）属于规则讲解，不算违规，
+    否则规则说明本身会被自己的检查器判错。v1.0 曾把过滤条件写在"原因"上，
+    导致「已确定」这条红线永远不触发，v1.1 改为逐行判断。
+    """
     problems = []
-    for phrase, reason in FORBIDDEN_PHRASES:
-        if phrase in text:
-            problems.append((phrase, reason))
+    for line in (text or "").splitlines():
+        if any(marker in line for marker in META_MARKERS):
+            continue
+        for phrase, reason in FORBIDDEN_PHRASES:
+            if phrase in line:
+                problems.append((phrase, reason))
     return problems
 
 
@@ -128,13 +147,13 @@ def is_qualified(row, push_date=None):
     try:
         if int(float(hours)) < MIN_LETTER_HOURS:
             return False
-    except ValueError:
+    except (ValueError, OverflowError):
         return False
     discipline = (row.get("违纪记录") or "").strip()
     return discipline in ("", "无", "无违纪", "none", "None")
 
 
 if __name__ == "__main__":
-    print("团务规则模块 v1.0 —— 维护人：王思雨")
+    print("团务规则模块 v1.1.0 —— 维护人：王思雨")
     for k, v in RULE_META.items():
         print(f"  {k}: {v}")
