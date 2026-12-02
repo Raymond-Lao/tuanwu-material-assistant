@@ -1,0 +1,33 @@
+name: 提问 / 使用咨询
+description: 不会用、看不懂规则、不知道怎么改
+title: "[提问] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        不会写代码也能问，我们用中文答。提问前建议先看 `docs/规则速查.md`。
+  - type: textarea
+    id: q
+    attributes:
+      label: 你想做什么
+      placeholder: 我想把评审日改成 2026 年 6 月 1 日，该改哪个文件
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: 你试过什么
+    validations:
+      required: false
+  - type: dropdown
+    id: role
+    attributes:
+      label: 你的角色
+      options:
+        - 团务老师/干事
+        - 学生使用者
+        - 开发者
+        - 其他
+    validations:
+      required: false

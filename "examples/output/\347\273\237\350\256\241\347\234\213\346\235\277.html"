@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>主题团日：规范团员发展材料 · 团务统计看板</title>
+<style>
+  :root { --ink:#1f2933; --muted:#6b7785; --line:#e3e8ee; --accent:#2f6f9f; --ok:#2f7d4f; --warn:#b25c2e; --bg:#f6f8fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei","PingFang SC",sans-serif; line-height:1.6; }
+  .wrap { max-width:1000px; margin:0 auto; padding:32px 24px 48px; }
+  header { border-bottom:2px solid var(--accent); padding-bottom:16px; margin-bottom:24px; }
+  h1 { font-size:26px; margin:0 0 6px; }
+  .sub { color:var(--muted); font-size:14px; }
+  .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:28px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px 20px; }
+  .card .num { font-size:32px; font-weight:700; color:var(--accent); }
+  .card .label { color:var(--muted); font-size:14px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:10px; padding:20px 22px; margin-bottom:20px; }
+  h2 { font-size:17px; margin:0 0 14px; padding-left:10px; border-left:4px solid var(--accent); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th,td { padding:9px 10px; border-bottom:1px solid var(--line); text-align:left; }
+  th { background:#f0f4f8; font-weight:600; }
+  tr:last-child td { border-bottom:none; }
+  .bar-row { display:flex; align-items:center; gap:12px; margin:9px 0; }
+  .bar-label { width:52px; color:var(--muted); font-size:14px; }
+  .bar-track { flex:1; background:#eef2f6; border-radius:6px; height:16px; overflow:hidden; }
+  .bar-fill { height:100%; background:var(--accent); opacity:.8; }
+  .bar-num { width:24px; text-align:right; font-size:14px; }
+  .warn { color:var(--warn); }
+  footer { color:var(--muted); font-size:12px; text-align:center; padding-top:12px; }
+  @media (max-width:680px) { .cards { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>主题团日：规范团员发展材料 · 团务统计看板</h1>
+    <div class="sub">活动日期：2026-12-10　｜　推优评审基准日：2026-05-10　｜　团务材料助手 v1.1.0 生成</div>
+  </header>
+  <div class="cards">
+    <div class="card"><div class="num">12</div><div class="label">参评人数</div></div>
+    <div class="card"><div class="num" style="color:var(--ok)">9</div><div class="label">具备推优资格</div></div>
+    <div class="card"><div class="num" style="color:var(--warn)">3</div><div class="label">存在待核问题（人）</div></div>
+  </div>
+  <section>
+    <h2>团员名单与资格</h2>
+    <table><thead><tr><th>序号</th><th>姓名</th><th>入团时间</th><th>团课学时</th><th>资格</th></tr></thead>
+    <tbody><tr><td>1</td><td>张伟</td><td>2024-09-01</td><td>36</td><td>具备</td></tr>
+<tr><td>2</td><td>李娜</td><td>2024-10-15</td><td>30</td><td>具备</td></tr>
+<tr><td>3</td><td>陈昊</td><td>2024-11-20</td><td>28</td><td>具备</td></tr>
+<tr><td>4</td><td>刘敏</td><td>（空）</td><td>30</td><td>待核</td></tr>
+<tr><td>5</td><td>王强</td><td>2025-03-05</td><td>24</td><td>具备</td></tr>
+<tr><td>6</td><td>赵雪</td><td>2026-06-01</td><td>30</td><td>待核</td></tr>
+<tr><td>7</td><td>孙浩</td><td>2024-12-01</td><td>32</td><td>具备</td></tr>
+<tr><td>8</td><td>周婷</td><td>2025-01-20</td><td>28</td><td>具备</td></tr>
+<tr><td>9</td><td>吴磊</td><td>2024-08-15</td><td>40</td><td>具备</td></tr>
+<tr><td>10</td><td>郑爽</td><td>2025-02-10</td><td>26</td><td>具备</td></tr>
+<tr><td>11</td><td>冯洋</td><td>2024-11-11</td><td>34</td><td>具备</td></tr>
+<tr><td>12</td><td>蒋雨</td><td>2025-04-01</td><td>25</td><td>具备</td></tr></tbody></table>
+  </section>
+  <section>
+    <h2>入团年份分布</h2>
+    <div class="bar-row"><span class="bar-label">2024</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-num">6</span></div>
+<div class="bar-row"><span class="bar-label">2025</span><div class="bar-track"><div class="bar-fill" style="width:66%"></div></div><span class="bar-num">4</span></div>
+<div class="bar-row"><span class="bar-label">2026</span><div class="bar-track"><div class="bar-fill" style="width:16%"></div></div><span class="bar-num">1</span></div>
+  </section>
+  <section>
+    <h2>校验异常清单</h2>
+    <table><thead><tr><th>规则</th><th>姓名</th><th>问题</th></tr></thead>
+    <tbody><tr><td>R1</td><td>陈昊</td><td>学号「20251090012」不是 10 位数字</td></tr>
+<tr><td>R2</td><td>刘敏</td><td>入团时间为空或格式不对，应为 YYYY-MM-DD</td></tr>
+<tr><td>R3</td><td>赵雪</td><td>入团时间 2026-06-01 晚于推优评审日 2026-05-10，时间矛盾</td></tr></tbody></table>
+    <p class="sub">规则说明：R1 学号必须为 10 位数字；R2 入团时间必填且为合法日期；R3 入团时间不得晚于推优评审日（时间先后矛盾）；R4 入团满一年：距评审日不少于 365 个自然日；R5 团课学时不少于 24 学时；R6 无违纪记录（字段为空或写「无」均视为通过）；R7 培养联系人意见必填；R8 团员发展材料必填项齐全：入团申请书、团课学习记录、培养联系人意见、思想汇报</p>
+  </section>
+  <footer>演练样本 · 李瑞翔（技术）× 王思雨（团务规范）· 数据可替换，方法论可复用</footer>
+</div>
+</body>
+</html>

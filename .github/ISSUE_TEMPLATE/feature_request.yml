@@ -1,0 +1,42 @@
+name: 提需求 / 改规则
+description: 新规则、新模板、新输出格式
+title: "[需求] "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 哪一类
+      options:
+        - 团务规则口径调整
+        - 新增/修改文档模板
+        - 新增输出或功能
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: 为什么需要
+      description: 说清真实场景，别只写"更好用"
+      placeholder: 我们书院要求公示期为五个工作日，现有红线只认三个工作日
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: 具体怎么改
+      description: 规则请写清口径来源；模板请贴文案
+    validations:
+      required: true
+  - type: textarea
+    id: accept
+    attributes:
+      label: 验收标准
+      description: 怎么算改好了
+      value: |
+        - [ ] 样例数据跑通
+        - [ ] 测试全绿
+        - [ ] 文档同步更新
+    validations:
+      required: false

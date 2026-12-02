@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 规则口径与模板说明
+    url: https://github.com/Raymond-Lao/tuanwu-material-assistant/blob/main/docs/规则速查.md
+    about: 先查 R1–R8 与措辞红线，很多问题这里有答案
+  - name: 贡献指南
+    url: https://github.com/Raymond-Lao/tuanwu-material-assistant/blob/main/CONTRIBUTING.md
+    about: 想提 PR 或改规则，先看这里

@@ -1,0 +1,49 @@
+name: 报告 Bug
+description: 程序报错、结果不对、输出文件异常
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢反馈！**请不要贴真实团员数据**，用自带样例或脱敏数据复现。
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      description: 一句话说清现象
+      placeholder: 运行 python tuanwu_assistant.py 后提示找不到数据文件
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+      placeholder: 应该生成 5 个输出文件
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 命令原样贴出来（可脱敏）
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 环境
+      placeholder: Windows 11 / Python 3.13.14
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: 报错原文
+      render: shell
+    validations:
+      required: false
