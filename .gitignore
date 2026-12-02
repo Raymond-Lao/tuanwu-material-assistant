@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# 运行产物（仅忽略仓库根目录的 output/；examples/output/ 作为示例提交）
+/output/
+*.log
+
+# 真实数据绝不入库（只用脱敏样例）
+data/真实*/
+data/*真实*
+*.xlsx
+*.xls
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 临时文件
+*.tmp
+*.bak
+*~
