@@ -113,7 +113,8 @@ tuanwu-material-assistant/
 │   └── 团务材料规范.md           ← 规则的自然语言来源
 ├── docs/
 │   ├── 协作故事.md               ← C3C 互教过程与 Git 教学留痕
-│   └── 规则速查.md               ← R1–R8 一条一眼看懂
+│   ├── 规则速查.md               ← R1–R8 一条一眼看懂
+│   └── ci-workflow.yml.example   ← CI 配置源文件（启用方法见下方）
 ├── examples/
 │   ├── 示例输入输出.md
 │   └── output/                  ← 随仓库提交的示例产物
@@ -121,9 +122,21 @@ tuanwu-material-assistant/
 │   └── test_tuanwu.py           ← 9 个回归测试
 └── .github/
     ├── ISSUE_TEMPLATE/          ← Bug / 需求 / 提问三类模板
-    ├── PULL_REQUEST_TEMPLATE.md
-    └── workflows/ci.yml         ← 多版本 Python 自动测试
+    └── PULL_REQUEST_TEMPLATE.md
 ```
+
+### 关于 CI 工作流
+
+`docs/ci-workflow.yml.example` 是一份已写好的 GitHub Actions 配置（Python 3.9–3.13 矩阵：跑 unittest → 生成样例 → 断言 5 个产物 → 校验看板无外链）。当前仓库的 OAuth 令牌没有 `workflow` 权限，GitHub 不允许自动写入 `.github/workflows/`，因此以示例文件分发。启用方法：
+
+```bash
+gh auth refresh -s workflow     # 给 gh 令牌补 workflow 权限
+mkdir -p .github/workflows
+cp docs/ci-workflow.yml.example .github/workflows/ci.yml
+git add .github/workflows/ci.yml && git commit -m "ci: enable matrix workflow" && git push
+```
+
+令牌补权限后，CI 会在每次 push / PR 上自动运行。
 
 ---
 

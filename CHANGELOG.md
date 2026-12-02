@@ -15,7 +15,7 @@
 - `--prefix` 自定义输出文件名前缀、`--check-only` 只校验不写文件、`--version`。
 - CSV 必需列检查，缺列时给出明确提示而不是静默算错。
 - `tests/test_tuanwu.py`：9 个回归测试。
-- GitHub Actions CI：Python 3.9–3.13 矩阵自动测试。
+- CI 配置源 `docs/ci-workflow.yml.example`：Python 3.9–3.13 矩阵自动测试；因 OAuth 令牌缺 `workflow` 权限，以示例文件分发，启用步骤见 README。
 - 社区要素：Issue 三类模板、PR 模板、贡献指南、行为准则、安全约定、CHANGELOG。
 
 ## [1.0.0] - 2026-12-01

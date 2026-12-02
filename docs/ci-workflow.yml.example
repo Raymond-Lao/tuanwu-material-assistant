@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Run unit tests (9 cases)
+        run: python -m unittest discover -s tests -v
+
+      - name: Generate sample outputs
+        run: python tuanwu_assistant.py --out ci_output --prefix CI
+
+      - name: Verify all 5 artifacts exist
+        run: |
+          python -c "
+          from pathlib import Path
+          out = Path('ci_output')
+          expected = ['校验结果_CI.txt', '团日活动方案_CI.md', '推优表_CI.md',
+                      '团员发展材料清单_CI.md', '统计看板.html']
+          for name in expected:
+              p = out / name
+              assert p.is_file() and p.stat().st_size > 0, name
+          print('OK: 5 artifacts generated')
+          "
+
+      - name: Verify dashboard has no external resources
+        run: |
+          python -c "
+          from pathlib import Path
+          text = Path('ci_output/统计看板.html').read_text(encoding='utf-8')
+          assert 'http://' not in text and 'https://' not in text
+          print('OK: dashboard is offline-readable')
+          "

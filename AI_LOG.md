@@ -71,7 +71,7 @@ AI 审查后列出问题，我逐条确认是否属实：
 
 ### 第 6 轮：CI 与可复现性验证（AI 配置，人验收）
 
-- AI 写 `.github/workflows/ci.yml`：Python 3.9–3.13 矩阵，先跑 unittest，再跑程序生成，断言 5 个输出文件存在且看板无外链。
+- AI 写 CI 配置：Python 3.9–3.13 矩阵，先跑 unittest，再跑程序生成，断言 5 个输出文件存在且看板无外链。因令牌缺少 `workflow` 权限，最终以 `docs/ci-workflow.yml.example` 随仓库分发，并在 README 写明启用步骤。
 - 我在本机模拟 CI 的两条命令：
   - `python -m unittest discover -s tests -v` → `Ran 9 tests … OK`
   - `python tuanwu_assistant.py` → 退出码 0，输出 5 个文件
@@ -80,8 +80,9 @@ AI 审查后列出问题，我逐条确认是否属实：
 ### 第 7 轮：提交与公开（AI 执行，人授权）
 
 - 我先征询用户授权："本地做好+直推公开仓库"，得到确认后才创建 public repo。
-- 按阶段分多次 commit（初始导入 → bug 修复与测试 → 文档与社区 → CI 与示例 → 最终校对），而不是一次性把全部文件塞进一个 commit。
-- 推送后复查：仓库为 public、README 渲染正常、文件齐全、Actions 可见。
+- 按阶段分多次 commit（初始导入 → bug 修复与测试 → 文档与社区 → CI 与示例 → 换行配置），而不是一次性把全部文件塞进一个 commit。
+- **推送失败与绕行**：`git push` 被拒（缺 `workflow` scope）；随后本机代理对 github.com 返回 502 / 连接重置，设备码授权接口也 Bad Gateway。我改用 GitHub REST API（api.github.com 通道正常），用 Git Data API 逐个上传 blob、tree、commit，把本地 5 个 commit 原样搬到远程并更新 main。这是一次真实的失败→绕行迭代，不是"一键成功"。
+- 复查结果：仓库 public、README 与全部文档齐全、5 个 commit 可见；CI 配置因权限限制以 `.example` 文件分发。
 
 ---
 
